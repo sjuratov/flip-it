@@ -1,10 +1,17 @@
 import type { Category, RoundConfig, RoundPhrase } from '../types';
 
+// Aliases include retired clues that can still appear in saved matches.
+const aliases = new Map([
+  ['blossombubblesandbuttercup', 'powerpuffgirls'],
+  ['thepowerpuffgirls', 'powerpuffgirls'],
+]);
+
 export function phraseKey(text: string): string {
-  return text
+  const key = text
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, '');
+  return aliases.get(key) ?? key;
 }
 
 export function getRoundPhrases(
@@ -12,7 +19,7 @@ export function getRoundPhrases(
   config: RoundConfig,
   seenPhraseKeys: readonly string[],
 ): RoundPhrase[] {
-  const excluded = new Set(seenPhraseKeys);
+  const excluded = new Set(seenPhraseKeys.map(phraseKey));
   const selected = new Set(config.categoryIds);
   const pool: RoundPhrase[] = [];
 

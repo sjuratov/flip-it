@@ -130,7 +130,7 @@ export const superheroesCartoonsPhrases = {
     Optimus Prime | Bumblebee from Transformers | Thanos | The Joker | Lex Luthor | Catwoman | Harley Quinn | Poison Ivy | Loki | Magneto |
     Robin the Boy Wonder | Batgirl | Supergirl | Groot | Rocket Raccoon | Star-Lord | Gamora | Scarlet Witch | Kryptonite | Batcave |
     Batmobile | Invisible Jet | Infinity Gauntlet | Captain America's Shield | Wakanda | Gotham City | X-Men | Justice League | Fantastic Four | Teen Titans |
-    Powerpuff Girls | Blossom, Bubbles and Buttercup | Dexter's Laboratory | Johnny Bravo | Courage the Cowardly Dog | Adventure Time | Phineas and Ferb | Kim Possible | Patrick Star | Squidward Tentacles
+    Powerpuff Girls | Inspector Gadget | Dexter's Laboratory | Johnny Bravo | Courage the Cowardly Dog | Adventure Time | Phineas and Ferb | Kim Possible | Patrick Star | Squidward Tentacles
   `),
   'brain-burn': phrases(`
     Nick Fury | War Machine | Bucky Barnes | Vibranium | Mind Stone | Mjolnir | Asgard | Doctor Doom | Silver Surfer | Galactus |

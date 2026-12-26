@@ -1,100 +1,49 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import type { RoundPhrase, AnswerResult } from '../types';
-import { phraseKey } from '../data/roundPhrases';
+import type { PlayingRound } from '../types';
+import { CONTROL_NOTICES } from '../gameplay/tilt';
 import { useTimer } from '../hooks/useTimer';
 import { useTilt } from '../hooks/useTilt';
 import './GameplayScreen.css';
 
 interface GameplayScreenProps {
-  phrasePool: RoundPhrase[];
-  timerDuration: number;
+  round: PlayingRound;
   teamName: string;
   roundNumber: number;
   totalRounds: number;
-  onFinish: (results: AnswerResult[], exhausted: boolean) => void;
-  onPhraseShown: (key: string) => void;
+  onWake: () => void;
+  onAnswer: (clueIndex: number, correct: boolean) => boolean;
+  onTiltCalibrate: (baseline: number) => void;
+  onTiltUnavailable: () => void;
   onResetMatch: () => void;
 }
 
+function formatTime(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${(seconds % 60).toString().padStart(2, '0')}`;
+}
+
 export function GameplayScreen({
-  phrasePool,
-  timerDuration,
-  teamName,
-  roundNumber,
-  totalRounds,
-  onFinish,
-  onPhraseShown,
-  onResetMatch,
+  round, teamName, roundNumber, totalRounds, onWake, onAnswer, onTiltCalibrate,
+  onTiltUnavailable, onResetMatch,
 }: GameplayScreenProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [results, setResults] = useState<AnswerResult[]>([]);
-  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
-  const answeredRef = useRef(false);
-
-  const { timeLeft, isExpired, start: startTimer } = useTimer(timerDuration);
-  const current = phrasePool[currentIndex];
-  const exhausted = !current || (feedback !== null && currentIndex === phrasePool.length - 1);
-  const canAnswer = !isExpired && !exhausted && feedback === null;
-
-  useEffect(() => {
-    startTimer();
-  }, [startTimer]);
-
-  useEffect(() => {
-    if (current && !isExpired) onPhraseShown(phraseKey(current.phrase));
-  }, [current, isExpired, onPhraseShown]);
-
-  useEffect(() => {
-    if (!feedback || isExpired || exhausted) return;
-    const timeout = setTimeout(() => {
-      answeredRef.current = false;
-      setFeedback(null);
-      setCurrentIndex((prev) => prev + 1);
-    }, 800);
-    return () => clearTimeout(timeout);
-  }, [feedback, isExpired, exhausted]);
-
-  const handleAnswer = useCallback(
-    (correct: boolean) => {
-      if (!canAnswer || !current || answeredRef.current) return;
-      answeredRef.current = true;
-      setResults((prev) => [...prev, { ...current, correct }]);
-      setFeedback(correct ? 'correct' : 'wrong');
-    },
-    [canAnswer, current],
-  );
-
-  const handleTilt = useCallback(
-    (dir: 'up' | 'down') => {
-      handleAnswer(dir === 'down');
-    },
-    [handleAnswer],
-  );
-
-  const { triggerManual } =
-    useTilt({
-      enabled: canAnswer,
-      onTilt: handleTilt,
-    });
-
-  useEffect(() => {
-    if (isExpired || exhausted) {
-      const timeout = setTimeout(() => onFinish(results, exhausted), exhausted ? 800 : 500);
-      return () => clearTimeout(timeout);
-    }
-  }, [isExpired, exhausted, onFinish, results]);
-
-  const formatTime = (s: number) => {
-    const mins = Math.floor(s / 60);
-    const secs = s % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  const { answers, controlMode, controlNotice, deadline, feedbackUntil, pool, tiltBaseline } = round;
+  const timeLeft = useTimer(deadline, onWake, feedbackUntil);
+  const feedback = feedbackUntil === null ? undefined : answers.at(-1);
+  const currentIndex = answers.length - (feedback ? 1 : 0);
+  const current = pool[currentIndex];
+  const canAnswer = timeLeft > 0 && !feedback && Boolean(current);
+  const correctCount = answers.filter(({ correct }) => correct).length;
+  const disarm = useTilt({
+    listening: controlMode === 'tilt',
+    enabled: canAnswer,
+    savedBaseline: tiltBaseline,
+    onTilt: (direction) => onAnswer(currentIndex, direction === 'down'),
+    onCalibrate: onTiltCalibrate,
+    onUnavailable: onTiltUnavailable,
+  });
+  const answerManually = (correct: boolean) => {
+    if (canAnswer && onAnswer(currentIndex, correct)) disarm();
   };
-
-  const feedbackClass = feedback
-    ? feedback === 'correct'
-      ? 'gameplay-correct'
-      : 'gameplay-wrong'
-    : '';
+  const feedbackClass = feedback ? (feedback.correct ? 'gameplay-correct' : 'gameplay-wrong') : '';
 
   return (
     <div className={`gameplay-screen ${feedbackClass}`}>
@@ -106,48 +55,46 @@ export function GameplayScreen({
           <strong>{teamName}</strong>
           <span>Round {roundNumber} of {totalRounds}</span>
         </div>
-        <div className="gameplay-timer">{formatTime(timeLeft)}</div>
+        <div className="gameplay-timer" role="timer" aria-label="Time left">{formatTime(timeLeft)}</div>
       </div>
 
-      <div className="gameplay-phrase-container">
+      <div className="gameplay-phrase-container" aria-live="polite">
         <div className="gameplay-phrase" key={currentIndex}>
-          {feedback === 'correct'
-            ? '✅'
-            : feedback === 'wrong'
-              ? '❌'
-              : isExpired
-                ? 'Time is up!'
-                : current?.phrase}
+          {timeLeft === 0 ? 'Time is up!' : feedback ? (
+            <span role="img" aria-label={feedback.correct ? 'Correct' : 'Passed'}>
+              {feedback.correct ? '✅' : '❌'}
+            </span>
+          ) : current?.phrase}
         </div>
-        {canAnswer && (
+        {controlNotice ? (
+          <p className="gameplay-hint">{CONTROL_NOTICES[controlNotice]}</p>
+        ) : canAnswer && (
           <p className="gameplay-hint">
-            Tilt down = correct &nbsp;·&nbsp; Tilt up = pass
+            {controlMode === 'tilt'
+              ? 'Tilt down = correct · Tilt up = pass'
+              : 'Use Correct or Pass to answer'}
           </p>
         )}
       </div>
 
-      <div className="gameplay-score">
-        <span className="score-correct">
-          ✓ {results.filter((r) => r.correct).length}
-        </span>
-        <span className="score-wrong">
-          ✗ {results.filter((r) => !r.correct).length}
-        </span>
+      <div className="gameplay-score" role="group"
+        aria-label={`Round score: ${correctCount} correct, ${answers.length - correctCount} passed`}>
+        <span className="score-correct" aria-hidden="true">✓ {correctCount}</span>
+        <span className="score-wrong" aria-hidden="true">✗ {answers.length - correctCount}</span>
       </div>
 
-      {/* Manual answer buttons */}
       <div className="gameplay-buttons">
         <button
           className="btn btn-correct"
-          onClick={() => triggerManual('down')}
-          disabled={!canAnswer}
+          onClick={() => answerManually(true)}
+          aria-disabled={!canAnswer}
         >
           ✓ Correct
         </button>
         <button
           className="btn btn-wrong"
-          onClick={() => triggerManual('up')}
-          disabled={!canAnswer}
+          onClick={() => answerManually(false)}
+          aria-disabled={!canAnswer}
         >
           ✗ Pass
         </button>

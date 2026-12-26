@@ -3,9 +3,13 @@
   --color-bg: #0f172a;
   --color-surface: #1e293b;
   --color-border: #334155;
+  --color-control-border: #64748b;
   --color-text: #f1f5f9;
   --color-text-muted: #94a3b8;
-  --color-primary: #6366f1;
+  --color-primary: #4f46e5;
+  --color-accent-text: #a5b4fc;
+  --color-correct-button: #15803d;
+  --color-wrong-button: #b91c1c;
   --color-primary-light: rgba(99, 102, 241, 0.15);
   --color-correct: #22c55e;
   --color-wrong: #ef4444;
@@ -15,12 +19,16 @@
   --color-bg: #f8fafc;
   --color-surface: #ffffff;
   --color-border: #e2e8f0;
+  --color-control-border: #64748b;
   --color-text: #0f172a;
   --color-text-muted: #64748b;
-  --color-primary: #6366f1;
+  --color-primary: #4f46e5;
+  --color-accent-text: #4338ca;
+  --color-correct-button: #15803d;
+  --color-wrong-button: #b91c1c;
   --color-primary-light: rgba(99, 102, 241, 0.1);
-  --color-correct: #16a34a;
-  --color-wrong: #dc2626;
+  --color-correct: #166534;
+  --color-wrong: #991b1b;
 }
 
 *,
@@ -34,7 +42,7 @@ html, body, #root {
   padding: 0;
   height: 100%;
   width: 100%;
-  overflow-x: hidden;
+  scroll-padding-bottom: 5rem;
 }
 
 body {
@@ -46,8 +54,34 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
+  overflow-wrap: anywhere;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.storage-warning {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+:is(button, input, a):focus-visible {
+  outline: 3px solid var(--color-accent-text);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .btn {
@@ -59,7 +93,9 @@ body {
   font-family: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
+  min-height: 44px;
+  text-align: center;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .btn:active {
@@ -98,4 +134,15 @@ body {
 
 .btn-text:hover {
   color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .btn {
+    transition: none;
+  }
+
+  .btn:active {
+    transform: none;
+  }
 }

@@ -1,7 +1,10 @@
-import { useState, useCallback, useEffect } from 'react';
-import type { Screen, GameConfig, AnswerResult, MatchState, RoundConfig, RoundPhrase } from './types';
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import type { ControlChoice, GameConfig, MatchState, RoundConfig } from './types';
 import { categories } from './data/categories';
-import { getRoundPhrases, phraseKey, shufflePhrases } from './data/roundPhrases';
+import { getRoundPhrases, shufflePhrases } from './data/roundPhrases';
+import { advanceRound, answerClue, beginRound, matchScreen } from './gameplay/round';
+import { parseSavedMatch, readLocalItem, writeLocalItem } from './gameplay/storage';
+import { MATCH_STORAGE_KEY } from './site';
 import { ThemeProvider } from './hooks/ThemeProvider';
 import { ThemeToggle } from './screens/ThemeToggle';
 import { HomeScreen } from './screens/HomeScreen';
@@ -11,135 +14,149 @@ import { ReadyScreen } from './screens/ReadyScreen';
 import { GameplayScreen } from './screens/GameplayScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 
-const MATCH_STORAGE_KEY = 'flip-it-match-state';
-
-function loadSavedMatch(): MatchState | null {
-  const saved = localStorage.getItem(MATCH_STORAGE_KEY);
-  if (!saved) return null;
-  try {
-    const match = JSON.parse(saved) as Omit<MatchState, 'roundConfig' | 'seenPhraseKeys'> & {
-      roundConfig: (Pick<RoundConfig, 'difficulty'> & {
-        categoryIds?: string[];
-        categories?: { id: string }[];
-      }) | null;
-      seenPhraseKeys?: string[];
-    };
-    const hasMatchConfig = Boolean(
-      match.config?.teams?.length &&
-        match.config?.timerDuration &&
-        match.config?.roundsPerTeam,
-    );
-    if (!hasMatchConfig || !Array.isArray(match.rounds)) {
-      localStorage.removeItem(MATCH_STORAGE_KEY);
-      return null;
-    }
-    const categoryIds = match.roundConfig?.categoryIds ??
-      match.roundConfig?.categories?.map(({ id }) => id) ?? [];
-    return {
-      ...match,
-      roundConfig: match.roundConfig && categoryIds.length
-        ? { categoryIds, difficulty: match.roundConfig.difficulty }
-        : null,
-      seenPhraseKeys: [...new Set([
-        ...(match.seenPhraseKeys ?? []),
-        ...match.rounds.flatMap(({ answers }) => answers.map(({ phrase }) => phraseKey(phrase))),
-      ])],
-    };
-  } catch {
-    localStorage.removeItem(MATCH_STORAGE_KEY);
-    return null;
-  }
+interface AppState {
+  match: MatchState | null;
+  emptyScreen: 'home' | 'setup';
+  storageAvailable: boolean;
+  invalidSavedMatch: boolean;
+  needsSave: boolean;
 }
 
-function saveMatch(match: MatchState | null) {
-  if (match) {
-    localStorage.setItem(MATCH_STORAGE_KEY, JSON.stringify(match));
-  } else {
-    localStorage.removeItem(MATCH_STORAGE_KEY);
-  }
+function loadApp(): AppState {
+  const raw = readLocalItem(MATCH_STORAGE_KEY);
+  const saved = typeof raw === 'string' ? parseSavedMatch(raw) : null;
+  const match = saved ? advanceRound(saved, Date.now(), !document.hidden) : null;
+  const invalidSavedMatch = typeof raw === 'string' && !saved;
+  return {
+    match,
+    emptyScreen: 'home',
+    storageAvailable: raw !== undefined,
+    invalidSavedMatch,
+    needsSave: invalidSavedMatch || match !== saved,
+  };
 }
 
 function App() {
-  const [matchState, setMatchState] = useState(loadSavedMatch);
-  const [screen, setScreen] = useState<Screen>(
-    () => !matchState ? 'home' : matchState.rounds.length ? 'results' : 'round-setup',
-  );
-  const [roundPhrases, setRoundPhrases] = useState<RoundPhrase[]>([]);
+  const [app, setApp] = useState(loadApp);
+  const appRef = useRef(app);
+  const mainRef = useRef<HTMLElement>(null);
+  const { match: matchState, emptyScreen, storageAvailable, invalidSavedMatch } = app;
+  const screen = matchState ? matchScreen(matchState) : emptyScreen;
 
-  useEffect(() => saveMatch(matchState), [matchState]);
+  const commit = useCallback((match: MatchState | null, nextEmptyScreen?: AppState['emptyScreen']) => {
+    const current = appRef.current;
+    const saved = writeLocalItem(MATCH_STORAGE_KEY, match ? JSON.stringify(match) : null);
+    const next: AppState = {
+      match,
+      emptyScreen: nextEmptyScreen ?? current.emptyScreen,
+      storageAvailable: current.storageAvailable && saved,
+      invalidSavedMatch: current.invalidSavedMatch && !match && nextEmptyScreen === undefined,
+      needsSave: false,
+    };
+    appRef.current = next;
+    setApp(next);
+  }, []);
 
-  const handlePlay = () => setScreen('setup');
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      const current = appRef.current;
+      if (current.needsSave) commit(current.match);
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [commit]);
+
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    const heading = main?.querySelector<HTMLElement>('h1, h2');
+    heading?.setAttribute('tabindex', '-1');
+    window.scrollTo(0, 0);
+    (heading ?? main)?.focus({ preventScroll: true });
+  }, [screen]);
 
   const handleStart = (config: GameConfig) => {
-    const nextMatch: MatchState = {
+    commit({
       config,
       activeTeamIndex: 0,
       roundConfig: null,
       rounds: [],
       seenPhraseKeys: [],
-    };
-    setMatchState(nextMatch);
-    setScreen('round-setup');
+      betweenRounds: 'round-setup',
+      pendingRound: null,
+    });
   };
 
   const handleStartRound = (roundConfig: RoundConfig) => {
-    if (!matchState) return;
-    const pool = getRoundPhrases(categories, roundConfig, matchState.seenPhraseKeys);
+    const match = appRef.current.match;
+    if (!match || matchScreen(match) !== 'round-setup') return;
+    const pool = getRoundPhrases(categories, roundConfig, match.seenPhraseKeys);
     if (!pool.length) return;
-    setRoundPhrases(shufflePhrases(pool));
-    setMatchState({ ...matchState, roundConfig });
-    setScreen('ready');
+    commit({
+      ...match,
+      roundConfig,
+      pendingRound: { phase: 'ready', pool: shufflePhrases(pool), countdown: null },
+    });
   };
 
-  const handleReady = useCallback(() => setScreen('gameplay'), []);
-
-  const handlePhraseShown = useCallback((key: string) => {
-    setMatchState((current) => {
-      if (!current || current.seenPhraseKeys.includes(key)) return current;
-      return { ...current, seenPhraseKeys: [...current.seenPhraseKeys, key] };
+  const handleSelectControl = (choice: ControlChoice) => {
+    const match = appRef.current.match;
+    if (match?.pendingRound?.phase !== 'ready' || match.pendingRound.countdown) return;
+    commit({
+      ...match,
+      pendingRound: {
+        ...match.pendingRound,
+        countdown: { ...choice, startsAt: Date.now() + 3000 },
+      },
     });
-  }, []);
+  };
 
-  const handleFinish = useCallback((r: AnswerResult[], exhausted: boolean) => {
-    setMatchState((current) => {
-      if (!current) return current;
-      const activeTeam = current.config.teams[current.activeTeamIndex];
-      return {
-        ...current,
-        activeTeamIndex:
-          (current.activeTeamIndex + 1) % current.config.teams.length,
-        rounds: [
-          ...current.rounds,
-          {
-            teamId: activeTeam.id,
-            teamName: activeTeam.name,
-            answers: r,
-            score: r.filter((answer) => answer.correct).length,
-            exhausted,
-          },
-        ],
-      };
-    });
-    setScreen('results');
-  }, []);
+  const handleWake = useCallback(() => {
+    const match = appRef.current.match;
+    if (!match) return;
+    const now = Date.now();
+    const next = match.pendingRound?.phase === 'ready' && !document.hidden
+      ? beginRound(match, now)
+      : advanceRound(match, now, !document.hidden);
+    if (next !== match) commit(next);
+  }, [commit]);
+
+  const handleAnswer = (index: number, correct: boolean) => {
+    const match = appRef.current.match;
+    if (!match || document.hidden) return false;
+    const next = answerClue(match, index, correct, Date.now());
+    if (next === match) return false;
+    commit(next);
+    return next.pendingRound?.phase === 'playing';
+  };
+
+  const handleCalibrate = (baseline: number) => {
+    const match = appRef.current.match;
+    const pendingRound = match?.pendingRound;
+    if (match && pendingRound?.phase === 'playing' && pendingRound.controlMode === 'tilt' &&
+      pendingRound.tiltBaseline === undefined) {
+      commit({ ...match, pendingRound: { ...pendingRound, tiltBaseline: baseline } });
+    }
+  };
+
+  const handleTiltUnavailable = () => {
+    const match = appRef.current.match;
+    const pendingRound = match?.pendingRound;
+    if (match && pendingRound?.phase === 'playing' && pendingRound.controlMode === 'tilt') {
+      commit({
+        ...match,
+        pendingRound: { ...pendingRound, controlMode: 'buttons', controlNotice: 'no-samples' },
+      });
+    }
+  };
 
   const handleNextRound = () => {
-    setScreen('round-setup');
+    const match = appRef.current.match;
+    if (match) commit({ ...match, betweenRounds: 'round-setup' });
   };
 
   const handleResetMatch = () => {
-    if (
-      !window.confirm('Reset the whole match? Scores and round history will be lost.')
-    ) {
-      return;
+    if (window.confirm('Reset the whole match? Scores and round history will be lost.')) {
+      commit(null, 'setup');
     }
-    setMatchState(null);
-    setScreen('setup');
-  };
-
-  const handleBackToHome = () => {
-    setMatchState(null);
-    setScreen('home');
   };
 
   const activeTeam = matchState?.config.teams[matchState.activeTeamIndex];
@@ -147,57 +164,70 @@ function App() {
     ? matchState.config.teams.length * matchState.config.roundsPerTeam
     : 0;
   const currentRoundNumber = matchState ? matchState.rounds.length + 1 : 1;
-  const isMatchComplete = matchState
-    ? matchState.rounds.length >= totalRounds
-    : false;
+  const pendingRound = matchState?.pendingRound;
 
   return (
     <ThemeProvider>
-      <ThemeToggle />
-      {screen === 'home' && <HomeScreen onPlay={handlePlay} />}
-      {screen === 'setup' && (
-        <SetupScreen onStart={handleStart} onBack={handleBackToHome} />
-      )}
-      {screen === 'round-setup' && matchState && activeTeam && (
-        <RoundSetupScreen
-          teamName={activeTeam.name}
-          roundNumber={currentRoundNumber}
-          totalRounds={totalRounds}
-          initialConfig={matchState.roundConfig}
-          seenPhraseKeys={matchState.seenPhraseKeys}
-          onStartRound={handleStartRound}
-          onResetMatch={handleResetMatch}
-        />
-      )}
-      {screen === 'ready' && activeTeam && (
-        <ReadyScreen
-          teamName={activeTeam.name}
-          roundNumber={currentRoundNumber}
-          totalRounds={totalRounds}
-          onReady={handleReady}
-          onResetMatch={handleResetMatch}
-        />
-      )}
-      {screen === 'gameplay' && matchState && matchState.roundConfig && activeTeam && (
-        <GameplayScreen
-          phrasePool={roundPhrases}
-          timerDuration={matchState.config.timerDuration}
-          teamName={activeTeam.name}
-          roundNumber={currentRoundNumber}
-          totalRounds={totalRounds}
-          onFinish={handleFinish}
-          onPhraseShown={handlePhraseShown}
-          onResetMatch={handleResetMatch}
-        />
-      )}
-      {screen === 'results' && matchState && (
-        <ResultsScreen
-          matchState={matchState}
-          isMatchComplete={isMatchComplete}
-          onNextRound={handleNextRound}
-          onResetMatch={handleResetMatch}
-        />
-      )}
+      {screen !== 'gameplay' && <ThemeToggle />}
+      <main id="main-content" className="app-main" tabIndex={-1} ref={mainRef}>
+        {!storageAvailable && (
+          <p className="storage-warning" role="status">
+            Browser storage is unavailable. You can keep playing, but new progress may not survive a reload.
+          </p>
+        )}
+        {invalidSavedMatch && (
+          <p className="storage-warning" role="status">
+            The saved match was invalid and could not be restored. You can start a new match.
+          </p>
+        )}
+        {screen === 'home' && <HomeScreen onPlay={() => commit(null, 'setup')} />}
+        {screen === 'setup' && (
+          <SetupScreen onStart={handleStart} onBack={() => commit(null, 'home')} />
+        )}
+        {screen === 'round-setup' && matchState && activeTeam && (
+          <RoundSetupScreen
+            teamName={activeTeam.name}
+            roundNumber={currentRoundNumber}
+            totalRounds={totalRounds}
+            initialConfig={matchState.roundConfig}
+            seenPhraseKeys={matchState.seenPhraseKeys}
+            onStartRound={handleStartRound}
+            onResetMatch={handleResetMatch}
+          />
+        )}
+        {pendingRound?.phase === 'ready' && activeTeam && (
+          <ReadyScreen
+            teamName={activeTeam.name}
+            roundNumber={currentRoundNumber}
+            totalRounds={totalRounds}
+            countdown={pendingRound.countdown}
+            onSelectControl={handleSelectControl}
+            onReady={handleWake}
+            onResetMatch={handleResetMatch}
+          />
+        )}
+        {pendingRound?.phase === 'playing' && activeTeam && (
+          <GameplayScreen
+            round={pendingRound}
+            teamName={activeTeam.name}
+            roundNumber={currentRoundNumber}
+            totalRounds={totalRounds}
+            onWake={handleWake}
+            onAnswer={handleAnswer}
+            onTiltCalibrate={handleCalibrate}
+            onTiltUnavailable={handleTiltUnavailable}
+            onResetMatch={handleResetMatch}
+          />
+        )}
+        {screen === 'results' && matchState && (
+          <ResultsScreen
+            matchState={matchState}
+            isMatchComplete={matchState.rounds.length >= totalRounds}
+            onNextRound={handleNextRound}
+            onResetMatch={handleResetMatch}
+          />
+        )}
+      </main>
     </ThemeProvider>
   );
 }
