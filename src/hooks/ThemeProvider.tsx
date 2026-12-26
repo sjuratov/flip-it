@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import { ThemeContext } from './themeContext';
 import type { Theme } from './themeContext';
 import { readLocalItem, writeLocalItem } from '../gameplay/storage';
-
-const THEME_STORAGE_KEY = 'flip-it-theme';
+import { THEME_STORAGE_KEY } from '../site';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {

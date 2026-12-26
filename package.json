@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:preview": "tsc -b && vite build --mode preview --outDir dist-preview",
     "lint": "eslint .",
     "test": "node --test",
     "test:e2e": "playwright test",

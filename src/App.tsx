@@ -3,7 +3,8 @@ import type { ControlChoice, GameConfig, MatchState, RoundConfig } from './types
 import { categories } from './data/categories';
 import { getRoundPhrases, shufflePhrases } from './data/roundPhrases';
 import { advanceRound, answerClue, beginRound, matchScreen } from './gameplay/round';
-import { MATCH_STORAGE_KEY, parseSavedMatch, readLocalItem, writeLocalItem } from './gameplay/storage';
+import { parseSavedMatch, readLocalItem, writeLocalItem } from './gameplay/storage';
+import { MATCH_STORAGE_KEY } from './site';
 import { ThemeProvider } from './hooks/ThemeProvider';
 import { ThemeToggle } from './screens/ThemeToggle';
 import { HomeScreen } from './screens/HomeScreen';

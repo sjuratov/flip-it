@@ -5,7 +5,6 @@ import type {
 import { phraseKey } from '../data/roundPhrases.ts';
 import { isTiltAngle } from './tilt.ts';
 
-export const MATCH_STORAGE_KEY = 'flip-it-match-state';
 const TIMER_DURATIONS = new Set([30, 60, 120, 180]);
 
 export function readLocalItem(key: string): string | null | undefined {
