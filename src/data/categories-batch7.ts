@@ -18,7 +18,7 @@ export const vehiclesPhrases = {
   'brain-burn': phrases(`
     Articulated Bus | Trolleybus | Prison Transport Van | Street Sweeper | Grapple Truck | Aircraft Catering Truck | Airport Pushback Tug | Mobile Command Vehicle | Fuel Bowser | Straddle Carrier |
     Skid-Steer Loader | Backhoe Loader | Motor Grader | Asphalt Paver | Tracked Dumper | Off-Highway Haul Truck | Forwarder | Feller Buncher | Concrete Pump Truck | Cherry Picker |
-    Cycle Rickshaw | Tuk-Tuk | Jeepney | Surrey Carriage | Hansom Cab | Stagecoach | Penny-Farthing | Touring Bicycle | Balance Bike | Can-Am Spyder |
+    Cycle Rickshaw | Tuk-Tuk | Jeepney | Surrey Carriage | Hansom Cab | Stagecoach | Penny-Farthing | Dandy Horse | Balance Bike | Can-Am Spyder |
     Trials Motorcycle | Speedway Motorcycle | Snowcat | Sand Rail | Trophy Truck | Sprint Car | Stock Car | Le Mans Prototype | Formula Ford | Rallycross Supercar |
     Grand Tourer | Toyota MR2 | Microcar | Land Rover Defender | Mercedes-Benz Unimog | Mazda MX-5 Miata | Subaru Impreza WRX | Toyota Prius | Audi Quattro | Ford Bronco |
     EMD F7 Locomotive | Diesel Multiple Unit | Maintenance-of-Way Speeder | Autorack | Dining Car | Rotary Snowplow Train | Rail Ambulance | Track Geometry Car | Battery Locomotive | Railroad Switcher |

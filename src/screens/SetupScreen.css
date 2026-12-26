@@ -18,6 +18,7 @@
   align-items: center;
   gap: 1rem;
   width: 100%;
+  padding-right: 3rem;
 }
 
 .setup-header h2 {
@@ -55,11 +56,12 @@
 
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5.25rem, 27%)), 1fr));
   gap: 0.75rem;
 }
 
 .category-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -86,7 +88,7 @@
 }
 
 .category-card.selected {
-  border-color: var(--color-primary);
+  border-color: var(--color-accent-text);
   background: var(--color-primary-light);
 }
 
@@ -104,9 +106,48 @@
   font-weight: 600;
 }
 
+.category-check {
+  position: absolute;
+  inset: 0.25rem 0.35rem auto auto;
+  color: var(--color-accent-text);
+}
+
+.category-search {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+}
+
+.round-setup-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  width: 100%;
+  padding: 0.5rem 0 max(0.5rem, env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.round-setup-actions .setup-hint {
+  flex: 1 1 9rem;
+  margin: 0;
+}
+
+.round-setup-actions .btn {
+  flex: 0 1 auto;
+  width: auto;
+  padding: 0.7rem 1.15rem;
+  font-size: 1rem;
+}
+
 .difficulty-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 45%)), 1fr));
   gap: 0.75rem;
 }
 
@@ -137,7 +178,7 @@
 }
 
 .difficulty-card.selected {
-  border-color: var(--color-primary);
+  border-color: var(--color-accent-text);
   background: var(--color-primary-light);
 }
 
@@ -154,6 +195,7 @@
 
 .option-group {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -181,6 +223,14 @@
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-card,
+  .difficulty-card,
+  .option-btn {
+    transition: none;
+  }
 }
 
 .team-list {
@@ -213,7 +263,7 @@
 
 .team-name-input {
   width: 100%;
-  border: 2px solid var(--color-border);
+  border: 2px solid var(--color-control-border);
   border-radius: 10px;
   background: var(--color-bg);
   color: var(--color-text);
@@ -224,6 +274,5 @@
 }
 
 .team-name-input:focus {
-  border-color: var(--color-primary);
-  outline: none;
+  border-color: var(--color-accent-text);
 }

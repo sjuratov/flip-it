@@ -2,10 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { ThemeContext } from './themeContext';
 import type { Theme } from './themeContext';
+import { readLocalItem, writeLocalItem } from '../gameplay/storage';
+
+const THEME_STORAGE_KEY = 'flip-it-theme';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('flip-it-theme');
+    const saved = readLocalItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
     return window.matchMedia('(prefers-color-scheme: light)').matches
       ? 'light'
@@ -14,7 +17,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('flip-it-theme', theme);
+    writeLocalItem(THEME_STORAGE_KEY, theme);
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {

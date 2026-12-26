@@ -48,14 +48,40 @@ export interface RoundResult {
   exhausted?: boolean;
 }
 
+export type ControlMode = 'tilt' | 'buttons';
+
+export type ControlNotice = 'permission' | 'unavailable' | 'no-samples';
+
+export interface ControlChoice {
+  controlMode: ControlMode;
+  controlNotice?: ControlNotice;
+}
+
+export interface ReadyRound {
+  phase: 'ready';
+  pool: RoundPhrase[];
+  countdown: (ControlChoice & { startsAt: number }) | null;
+}
+
+export interface PlayingRound extends ControlChoice {
+  phase: 'playing';
+  pool: RoundPhrase[];
+  deadline: number;
+  answers: AnswerResult[];
+  feedbackUntil: number | null;
+  tiltBaseline?: number;
+}
+
 export interface MatchState {
   config: GameConfig;
   activeTeamIndex: number;
   roundConfig: RoundConfig | null;
   rounds: RoundResult[];
   seenPhraseKeys: string[];
+  betweenRounds: 'round-setup' | 'results';
+  pendingRound: ReadyRound | PlayingRound | null;
 }
 
 export type Screen = 'home' | 'setup' | 'round-setup' | 'ready' | 'gameplay' | 'results';
 
-export type TiltDirection = 'down' | 'up' | 'neutral';
+export type TiltDirection = 'down' | 'up';

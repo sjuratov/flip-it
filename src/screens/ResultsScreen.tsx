@@ -73,6 +73,16 @@ export function ResultsScreen({
         </div>
       </div>
 
+      {!isMatchComplete ? (
+        <button className="btn btn-primary btn-large" onClick={onNextRound}>
+          Configure Next Round: {nextTeam.name}
+        </button>
+      ) : (
+        <button className="btn btn-primary btn-large" onClick={onResetMatch}>
+          New Match
+        </button>
+      )}
+
       <section className="match-scoreboard">
         <h3>Match Score</h3>
         <div className="team-score-list">
@@ -109,10 +119,13 @@ export function ResultsScreen({
             key={i}
             className={`results-item ${r.correct ? 'results-item-correct' : 'results-item-wrong'}`}
           >
-            <span className="results-item-icon">
+            <span className="results-item-icon" aria-hidden="true">
               {r.correct ? '✓' : '✗'}
             </span>
-            <span className="results-item-phrase">{r.phrase}</span>
+            <span className="results-item-phrase">
+              <span className="sr-only">{r.correct ? 'Correct: ' : 'Passed: '}</span>
+              {r.phrase}
+            </span>
             <span className="results-item-category">({r.category})</span>
             <span className="results-item-difficulty">
               {DIFFICULTY_LABELS[r.difficulty]}
@@ -121,14 +134,7 @@ export function ResultsScreen({
         ))}
       </div>
 
-      {!isMatchComplete && (
-        <button className="btn btn-primary btn-large" onClick={onNextRound}>
-          Configure Next Round: {nextTeam.name}
-        </button>
-      )}
-      <button className="btn btn-text" onClick={onResetMatch}>
-        {isMatchComplete ? 'New Match' : 'Reset Match'}
-      </button>
+      {!isMatchComplete && <button className="btn btn-text" onClick={onResetMatch}>Reset Match</button>}
     </div>
   );
 }

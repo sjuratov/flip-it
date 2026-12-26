@@ -16,7 +16,7 @@ export const animalPhrases = {
     Crab | Shrimp | Snail | Earthworm | Ladybug | Butterfly | Honeybee | Mosquito | Grasshopper | Tarantula
   `),
   'brain-burn': phrases(`
-    Axolotl | Narwhal | Platypus | Red Panda | Salamander | Elk | Lemur | Wombat | Jaguar | Panther |
+    Axolotl | Narwhal | Platypus | Red Panda | Salamander | Elk | Lemur | Wombat | Jaguar | Pygmy Marmoset |
     Lynx | Gazelle | Antelope | Alpaca | Sandhill Crane | Peregrine Falcon | Vulture | Puffin | Komodo Dragon | Snow Leopard |
     Tasmanian Devil | Capybara | Aardvark | Anteater | Wildebeest | Water Buffalo | Yak | Ibex | Pronghorn | Badger |
     Stoat | Honey Badger | Opossum | Sugar Glider | Tree Kangaroo | Dingo | Warthog | Tapir | Manatee | Beluga Whale |

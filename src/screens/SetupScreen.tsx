@@ -77,6 +77,7 @@ export function SetupScreen({ onStart, onBack }: SetupScreenProps) {
               key={n}
               className={`option-btn ${teams.length === n ? 'active' : ''}`}
               onClick={() => setTeamCount(n)}
+              aria-pressed={teams.length === n}
             >
               {n} Teams
             </button>
@@ -109,6 +110,7 @@ export function SetupScreen({ onStart, onBack }: SetupScreenProps) {
               key={n}
               className={`option-btn ${roundsPerTeam === n ? 'active' : ''}`}
               onClick={() => setRoundsPerTeam(n)}
+              aria-pressed={roundsPerTeam === n}
             >
               {n}
             </button>
@@ -128,6 +130,7 @@ export function SetupScreen({ onStart, onBack }: SetupScreenProps) {
               key={opt.value}
               className={`option-btn ${timerDuration === opt.value ? 'active' : ''}`}
               onClick={() => setTimerDuration(opt.value)}
+              aria-pressed={timerDuration === opt.value}
             >
               {opt.label}
             </button>

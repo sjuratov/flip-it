@@ -56,6 +56,7 @@ export function RoundSetupScreen({
   const [difficulty, setDifficulty] = useState<DifficultySelection>(
     initialConfig?.difficulty ?? 'chaos',
   );
+  const [search, setSearch] = useState('');
 
   const toggleCategory = (id: string) => {
     setSelectedCategoryIds((prev) => {
@@ -70,7 +71,9 @@ export function RoundSetupScreen({
   };
 
   const config: RoundConfig = { categoryIds: [...selectedCategoryIds], difficulty };
-  const hasSelection = allCategories.some(({ id }) => selectedCategoryIds.has(id));
+  const visibleCategories = allCategories.filter(({ name }) =>
+    name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   const available = getRoundPhrases(allCategories, config, seenPhraseKeys).length;
 
   return (
@@ -92,24 +95,6 @@ export function RoundSetupScreen({
       </section>
 
       <section className="setup-section">
-        <h3>Categories</h3>
-        <div className="category-grid">
-          {allCategories.map((category) => (
-            <button
-              type="button"
-              key={category.id}
-              className={`category-card ${selectedCategoryIds.has(category.id) ? 'selected' : ''}`}
-              onClick={() => toggleCategory(category.id)}
-              aria-pressed={selectedCategoryIds.has(category.id)}
-            >
-              <span className="category-icon">{category.icon}</span>
-              <span className="category-name">{category.name}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="setup-section">
         <h3>Difficulty</h3>
         <div className="difficulty-grid">
           {DIFFICULTY_OPTIONS.map((option) => (
@@ -120,7 +105,9 @@ export function RoundSetupScreen({
               onClick={() => setDifficulty(option.value)}
               aria-pressed={difficulty === option.value}
             >
-              <span className="difficulty-name">{option.label}</span>
+              <span className="difficulty-name">
+                {option.label}{difficulty === option.value && <span aria-hidden="true"> ✓</span>}
+              </span>
               <span className="difficulty-description">
                 {option.description}
               </span>
@@ -129,18 +116,50 @@ export function RoundSetupScreen({
         </div>
       </section>
 
-      {hasSelection && available === 0 && (
+      <section className="setup-section">
+        <label className="category-search">
+          Find a category
+          <input
+            className="team-name-input"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <div className="category-grid">
+          {visibleCategories.map((category) => (
+            <button
+              type="button"
+              key={category.id}
+              className={`category-card ${selectedCategoryIds.has(category.id) ? 'selected' : ''}`}
+              onClick={() => toggleCategory(category.id)}
+              aria-pressed={selectedCategoryIds.has(category.id)}
+            >
+              <span className="category-icon" aria-hidden="true">{category.icon}</span>
+              <span className="category-name">{category.name}</span>
+              {selectedCategoryIds.has(category.id) && (
+                <span className="category-check" aria-hidden="true">✓</span>
+              )}
+            </button>
+          ))}
+        </div>
+        {!visibleCategories.length && <p className="setup-hint" role="status">No categories match your search.</p>}
+      </section>
+
+      <div className="round-setup-actions">
         <p className="setup-hint" role="status">
-          No new phrases left for these settings. Try another category or difficulty.
+          {available > 0 ? `${selectedCategoryIds.size} selected · ${available} new ${available === 1 ? 'phrase' : 'phrases'}`
+            : selectedCategoryIds.size === 0 ? 'Choose at least one category.'
+              : 'No new phrases left. Choose another category or difficulty.'}
         </p>
-      )}
-      <button
-        className="btn btn-primary btn-large"
-        disabled={available === 0}
-        onClick={() => onStartRound(config)}
-      >
-        Start Round
-      </button>
+        <button
+          className="btn btn-primary btn-large"
+          disabled={available === 0}
+          onClick={() => onStartRound(config)}
+        >
+          Start Round
+        </button>
+      </div>
     </div>
   );
 }

@@ -60,3 +60,16 @@ test('mixed difficulty removes duplicates and an exhausted selection is empty', 
   assert.equal(pool.length, 3);
   assert.deepEqual(getRoundPhrases(bank, config, pool.map(({ phrase }) => phraseKey(phrase))), []);
 });
+
+test('retired clue aliases in saved matches exclude the canonical answer', () => {
+  const cartoons = [{
+    id: 'cartoons', name: 'Cartoons', icon: '',
+    phrases: [
+      { text: 'Powerpuff Girls', difficulty: 'family' },
+      { text: 'Inspector Gadget', difficulty: 'family' },
+    ],
+  }];
+  const config = { categoryIds: ['cartoons'], difficulty: 'family' };
+  const pool = getRoundPhrases(cartoons, config, ['blossombubblesandbuttercup']);
+  assert.deepEqual(pool.map(({ phrase }) => phrase), ['Inspector Gadget']);
+});
