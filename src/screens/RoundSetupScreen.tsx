@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
-import type { Category, DifficultySelection, RoundConfig } from '../types';
+import { useState } from 'react';
+import type { DifficultySelection, RoundConfig } from '../types';
 import { categories as allCategories } from '../data/categories';
+import { getRoundPhrases } from '../data/roundPhrases';
 import './SetupScreen.css';
 
 const DIFFICULTY_OPTIONS: Array<{
@@ -30,23 +31,12 @@ const DIFFICULTY_OPTIONS: Array<{
   },
 ];
 
-/**
- * Activation guard: on touch devices iOS fires both pointerup AND a
- * synthesized click for the same tap.  Without a guard the toggle runs
- * twice (select → deselect) so the tile appears to do nothing.
- *
- * We route both onPointerUp and onClick through `activateTile`.
- * The first event for a given tap runs the action and records its
- * timeStamp; any event whose timeStamp is within 500 ms of the last
- * activation is silently dropped.
- */
-const DEDUP_WINDOW_MS = 500;
-
 interface RoundSetupScreenProps {
   teamName: string;
   roundNumber: number;
   totalRounds: number;
   initialConfig: RoundConfig | null;
+  seenPhraseKeys: readonly string[];
   onStartRound: (config: RoundConfig) => void;
   onResetMatch: () => void;
 }
@@ -56,18 +46,16 @@ export function RoundSetupScreen({
   roundNumber,
   totalRounds,
   initialConfig,
+  seenPhraseKeys,
   onStartRound,
   onResetMatch,
 }: RoundSetupScreenProps) {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<Set<string>>(
-    () => new Set(initialConfig?.categories.map((category) => category.id) ?? []),
+    () => new Set(initialConfig?.categoryIds ?? []),
   );
   const [difficulty, setDifficulty] = useState<DifficultySelection>(
     initialConfig?.difficulty ?? 'chaos',
   );
-
-  // Timestamp of last accepted activation (shared across all tiles)
-  const lastActivationRef = useRef(0);
 
   const toggleCategory = (id: string) => {
     setSelectedCategoryIds((prev) => {
@@ -81,32 +69,9 @@ export function RoundSetupScreen({
     });
   };
 
-  const selectedCategories: Category[] = allCategories.filter((category) =>
-    selectedCategoryIds.has(category.id),
-  );
-
-  const handleStartRound = () => {
-    if (selectedCategories.length === 0) return;
-    onStartRound({
-      categories: selectedCategories,
-      difficulty,
-    });
-  };
-
-  // Single handler for both onPointerUp and onClick.
-  // The first event runs the action; the duplicate is deduplicated.
-  const activateTile = (
-    event: React.PointerEvent<HTMLButtonElement> | React.MouseEvent<HTMLButtonElement>,
-    action: () => void,
-  ) => {
-    const ts = event.timeStamp;
-    if (ts - lastActivationRef.current < DEDUP_WINDOW_MS) {
-      event.preventDefault();
-      return;
-    }
-    lastActivationRef.current = ts;
-    action();
-  };
+  const config: RoundConfig = { categoryIds: [...selectedCategoryIds], difficulty };
+  const hasSelection = allCategories.some(({ id }) => selectedCategoryIds.has(id));
+  const available = getRoundPhrases(allCategories, config, seenPhraseKeys).length;
 
   return (
     <div className="setup-screen">
@@ -134,8 +99,7 @@ export function RoundSetupScreen({
               type="button"
               key={category.id}
               className={`category-card ${selectedCategoryIds.has(category.id) ? 'selected' : ''}`}
-              onPointerUp={(e) => activateTile(e, () => toggleCategory(category.id))}
-              onClick={(e) => activateTile(e, () => toggleCategory(category.id))}
+              onClick={() => toggleCategory(category.id)}
               aria-pressed={selectedCategoryIds.has(category.id)}
             >
               <span className="category-icon">{category.icon}</span>
@@ -153,8 +117,7 @@ export function RoundSetupScreen({
               type="button"
               key={option.value}
               className={`difficulty-card ${difficulty === option.value ? 'selected' : ''}`}
-              onPointerUp={(e) => activateTile(e, () => setDifficulty(option.value))}
-              onClick={(e) => activateTile(e, () => setDifficulty(option.value))}
+              onClick={() => setDifficulty(option.value)}
               aria-pressed={difficulty === option.value}
             >
               <span className="difficulty-name">{option.label}</span>
@@ -166,10 +129,15 @@ export function RoundSetupScreen({
         </div>
       </section>
 
+      {hasSelection && available === 0 && (
+        <p className="setup-hint" role="status">
+          No new phrases left for these settings. Try another category or difficulty.
+        </p>
+      )}
       <button
         className="btn btn-primary btn-large"
-        disabled={selectedCategories.length === 0}
-        onClick={handleStartRound}
+        disabled={available === 0}
+        onClick={() => onStartRound(config)}
       >
         Start Round
       </button>

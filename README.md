@@ -13,7 +13,7 @@ Works in any browser, installable on iOS and Android as a PWA — no app store n
 5. **Take turns by team** — one player from the active team guesses, teammates describe
 6. **Guessed correctly?** Tilt the phone **down** ✅
 7. **Want to skip?** Tilt the phone **up** ❌
-8. **When time's up** — see the round score, phrase list, and match scoreboard
+8. **When time's up or the selected phrases run out** — see the round score, phrase list, and match scoreboard
 
 Scores accumulate across rounds, the active team rotates automatically, and you can change categories/difficulty between rounds.
 
@@ -39,9 +39,14 @@ Each category has a balanced spread of difficulty levels.
 | 🍕 | Food & Drink | 💼 | Jobs & Professions |
 | 🌍 | Geography | 🎉 | Holidays & Celebrations |
 | 🏠 | Everyday Life | 🌊 | Travel & Adventure |
-| 😂 | Funny & Silly | | |
+| 😂 | Funny & Silly | ⭐ | Famous People |
+| 📜 | History | 🐉 | Myths & Legends |
+| 💡 | Inventions & Technology | 🎨 | Art & Artists |
+| 👗 | Fashion & Style | 🏷️ | Brands & Logos |
+| 🚗 | Vehicles | 💬 | Sayings & Idioms |
+| 📱 | Internet & Social Media | | |
 
-100 phrases per category — **1,500 phrases** in total!
+**25 categories** with 100 phrases per difficulty — **300 per category and 7,500 unique phrases total**. Chaos Mix draws from all three difficulties.
 
 ## 🚀 Getting Started
 
@@ -55,20 +60,23 @@ npm run dev
 # Build for production
 npm run build
 
+# Verify category and phrase uniqueness, counts, and round filtering (Node 22+)
+npm test
+
 # Preview production build locally
 npm run preview
 ```
 
 ## 🌐 Deployment (GitHub Pages)
 
-The app auto-deploys to GitHub Pages on every push to `main` via GitHub Actions.
+The app runs the phrase-bank checks and then deploys to GitHub Pages on every push to `main` via GitHub Actions.
 
 **One-time setup** in your GitHub repo:
 1. Go to **Settings → Pages**
 2. Set **Source** to **GitHub Actions**
 3. Push to `main` — the workflow handles the rest
 
-Your game will be live at `https://<username>.github.io/flip-it/`
+Play at [sjuratov.github.io/flip-it](https://sjuratov.github.io/flip-it/).
 
 **Installing on mobile:**
 - **iOS**: Open in Safari → tap Share → **Add to Home Screen**
@@ -93,7 +101,7 @@ Once installed, the app works **fully offline** — no internet needed after fir
 - 🧠 Difficulty selection: Family Fun, Brain Burn, Genius Mode, Chaos Mix
 - 🏆 2–4 team match mode with cumulative scores and round history
 - 🎯 Results screen with color-coded answers and category labels
-- 🎲 Randomized phrase order each round
+- 🎲 Randomized phrases with no repeats across teams or rounds in the same match, even after a reload. If your selection runs out, change categories or difficulty. A new match starts with a fresh phrase pool.
 - 💾 Theme and match state saved to localStorage
 
 ## 📁 Project Structure
@@ -103,7 +111,7 @@ src/
 ├── App.tsx                  # Screen state machine
 ├── types.ts                 # TypeScript interfaces
 ├── main.tsx                 # Entry point
-├── data/                    # Category & phrase data (1,500 phrases)
+├── data/                    # Category & phrase data (7,500 phrases)
 ├── hooks/
 │   ├── useTheme.tsx         # Dark/light theme context
 │   ├── useTilt.ts           # Device orientation tilt detection

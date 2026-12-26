@@ -1,5 +1,7 @@
-import { useState, useCallback } from 'react';
-import type { Screen, GameConfig, AnswerResult, MatchState } from './types';
+import { useState, useCallback, useEffect } from 'react';
+import type { Screen, GameConfig, AnswerResult, MatchState, RoundConfig, RoundPhrase } from './types';
+import { categories } from './data/categories';
+import { getRoundPhrases, phraseKey, shufflePhrases } from './data/roundPhrases';
 import { ThemeProvider } from './hooks/ThemeProvider';
 import { ThemeToggle } from './screens/ThemeToggle';
 import { HomeScreen } from './screens/HomeScreen';
@@ -15,25 +17,34 @@ function loadSavedMatch(): MatchState | null {
   const saved = localStorage.getItem(MATCH_STORAGE_KEY);
   if (!saved) return null;
   try {
-    const match = JSON.parse(saved) as MatchState;
+    const match = JSON.parse(saved) as Omit<MatchState, 'roundConfig' | 'seenPhraseKeys'> & {
+      roundConfig: (Pick<RoundConfig, 'difficulty'> & {
+        categoryIds?: string[];
+        categories?: { id: string }[];
+      }) | null;
+      seenPhraseKeys?: string[];
+    };
     const hasMatchConfig = Boolean(
       match.config?.teams?.length &&
         match.config?.timerDuration &&
         match.config?.roundsPerTeam,
     );
-    const hasValidRoundConfig =
-      match.roundConfig === null ||
-      Boolean(
-        match.roundConfig?.difficulty &&
-          match.roundConfig?.categories?.every((category) =>
-            category.phrases.every((phrase) => typeof phrase !== 'string'),
-          ),
-      );
-    if (!hasMatchConfig || !hasValidRoundConfig) {
+    if (!hasMatchConfig || !Array.isArray(match.rounds)) {
       localStorage.removeItem(MATCH_STORAGE_KEY);
       return null;
     }
-    return match;
+    const categoryIds = match.roundConfig?.categoryIds ??
+      match.roundConfig?.categories?.map(({ id }) => id) ?? [];
+    return {
+      ...match,
+      roundConfig: match.roundConfig && categoryIds.length
+        ? { categoryIds, difficulty: match.roundConfig.difficulty }
+        : null,
+      seenPhraseKeys: [...new Set([
+        ...(match.seenPhraseKeys ?? []),
+        ...match.rounds.flatMap(({ answers }) => answers.map(({ phrase }) => phraseKey(phrase))),
+      ])],
+    };
   } catch {
     localStorage.removeItem(MATCH_STORAGE_KEY);
     return null;
@@ -49,14 +60,13 @@ function saveMatch(match: MatchState | null) {
 }
 
 function App() {
-  const [matchState, setMatchState] = useState<MatchState | null>(() =>
-    loadSavedMatch(),
+  const [matchState, setMatchState] = useState(loadSavedMatch);
+  const [screen, setScreen] = useState<Screen>(
+    () => !matchState ? 'home' : matchState.rounds.length ? 'results' : 'round-setup',
   );
-  const [screen, setScreen] = useState<Screen>(() => {
-    const saved = loadSavedMatch();
-    if (!saved) return 'home';
-    return saved.rounds.length ? 'results' : 'round-setup';
-  });
+  const [roundPhrases, setRoundPhrases] = useState<RoundPhrase[]>([]);
+
+  useEffect(() => saveMatch(matchState), [matchState]);
 
   const handlePlay = () => setScreen('setup');
 
@@ -66,32 +76,35 @@ function App() {
       activeTeamIndex: 0,
       roundConfig: null,
       rounds: [],
+      seenPhraseKeys: [],
     };
     setMatchState(nextMatch);
-    saveMatch(nextMatch);
     setScreen('round-setup');
   };
 
-  const handleStartRound = (roundConfig: MatchState['roundConfig']) => {
-    setMatchState((current) => {
-      if (!current || !roundConfig) return current;
-      const nextMatch = {
-        ...current,
-        roundConfig,
-      };
-      saveMatch(nextMatch);
-      return nextMatch;
-    });
+  const handleStartRound = (roundConfig: RoundConfig) => {
+    if (!matchState) return;
+    const pool = getRoundPhrases(categories, roundConfig, matchState.seenPhraseKeys);
+    if (!pool.length) return;
+    setRoundPhrases(shufflePhrases(pool));
+    setMatchState({ ...matchState, roundConfig });
     setScreen('ready');
   };
 
   const handleReady = useCallback(() => setScreen('gameplay'), []);
 
-  const handleFinish = useCallback((r: AnswerResult[]) => {
+  const handlePhraseShown = useCallback((key: string) => {
+    setMatchState((current) => {
+      if (!current || current.seenPhraseKeys.includes(key)) return current;
+      return { ...current, seenPhraseKeys: [...current.seenPhraseKeys, key] };
+    });
+  }, []);
+
+  const handleFinish = useCallback((r: AnswerResult[], exhausted: boolean) => {
     setMatchState((current) => {
       if (!current) return current;
       const activeTeam = current.config.teams[current.activeTeamIndex];
-      const nextMatch: MatchState = {
+      return {
         ...current,
         activeTeamIndex:
           (current.activeTeamIndex + 1) % current.config.teams.length,
@@ -102,11 +115,10 @@ function App() {
             teamName: activeTeam.name,
             answers: r,
             score: r.filter((answer) => answer.correct).length,
+            exhausted,
           },
         ],
       };
-      saveMatch(nextMatch);
-      return nextMatch;
     });
     setScreen('results');
   }, []);
@@ -122,13 +134,11 @@ function App() {
       return;
     }
     setMatchState(null);
-    saveMatch(null);
     setScreen('setup');
   };
 
   const handleBackToHome = () => {
     setMatchState(null);
-    saveMatch(null);
     setScreen('home');
   };
 
@@ -154,6 +164,7 @@ function App() {
           roundNumber={currentRoundNumber}
           totalRounds={totalRounds}
           initialConfig={matchState.roundConfig}
+          seenPhraseKeys={matchState.seenPhraseKeys}
           onStartRound={handleStartRound}
           onResetMatch={handleResetMatch}
         />
@@ -169,12 +180,13 @@ function App() {
       )}
       {screen === 'gameplay' && matchState && matchState.roundConfig && activeTeam && (
         <GameplayScreen
-          roundConfig={matchState.roundConfig}
+          phrasePool={roundPhrases}
           timerDuration={matchState.config.timerDuration}
           teamName={activeTeam.name}
           roundNumber={currentRoundNumber}
           totalRounds={totalRounds}
           onFinish={handleFinish}
+          onPhraseShown={handlePhraseShown}
           onResetMatch={handleResetMatch}
         />
       )}

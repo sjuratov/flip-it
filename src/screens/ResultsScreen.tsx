@@ -50,6 +50,9 @@ export function ResultsScreen({
           {latestRound.score === 1 ? '' : 's'}
         </p>
       )}
+      {latestRound?.exhausted && (
+        <p className="results-subtitle">No more phrases for this round&apos;s settings.</p>
+      )}
 
       {isMatchComplete && (
         <div className="winner-banner">

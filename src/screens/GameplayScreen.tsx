@@ -1,111 +1,88 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import type { RoundConfig, AnswerResult } from '../types';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import type { RoundPhrase, AnswerResult } from '../types';
+import { phraseKey } from '../data/roundPhrases';
 import { useTimer } from '../hooks/useTimer';
 import { useTilt } from '../hooks/useTilt';
 import './GameplayScreen.css';
 
 interface GameplayScreenProps {
-  roundConfig: RoundConfig;
+  phrasePool: RoundPhrase[];
   timerDuration: number;
   teamName: string;
   roundNumber: number;
   totalRounds: number;
-  onFinish: (results: AnswerResult[]) => void;
+  onFinish: (results: AnswerResult[], exhausted: boolean) => void;
+  onPhraseShown: (key: string) => void;
   onResetMatch: () => void;
 }
 
-function shuffleArray<T>(arr: T[]): T[] {
-  const shuffled = [...arr];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
 export function GameplayScreen({
-  roundConfig,
+  phrasePool,
   timerDuration,
   teamName,
   roundNumber,
   totalRounds,
   onFinish,
+  onPhraseShown,
   onResetMatch,
 }: GameplayScreenProps) {
-  const phrasePool = useMemo(() => {
-    const all = roundConfig.categories.flatMap((c) =>
-      c.phrases
-        .filter(
-          (phrase) =>
-            roundConfig.difficulty === 'chaos' ||
-            phrase.difficulty === roundConfig.difficulty,
-        )
-        .map((phrase) => ({
-          phrase: phrase.text,
-          category: c.name,
-          difficulty: phrase.difficulty,
-        })),
-    );
-    return shuffleArray(all);
-  }, [roundConfig.categories, roundConfig.difficulty]);
-
   const [currentIndex, setCurrentIndex] = useState(0);
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
+  const answeredRef = useRef(false);
 
   const { timeLeft, isExpired, start: startTimer } = useTimer(timerDuration);
+  const current = phrasePool[currentIndex];
+  const exhausted = !current || (feedback !== null && currentIndex === phrasePool.length - 1);
+  const canAnswer = !isExpired && !exhausted && feedback === null;
 
   useEffect(() => {
     startTimer();
   }, [startTimer]);
 
+  useEffect(() => {
+    if (current && !isExpired) onPhraseShown(phraseKey(current.phrase));
+  }, [current, isExpired, onPhraseShown]);
+
+  useEffect(() => {
+    if (!feedback || isExpired || exhausted) return;
+    const timeout = setTimeout(() => {
+      answeredRef.current = false;
+      setFeedback(null);
+      setCurrentIndex((prev) => prev + 1);
+    }, 800);
+    return () => clearTimeout(timeout);
+  }, [feedback, isExpired, exhausted]);
+
   const handleAnswer = useCallback(
     (correct: boolean) => {
-      if (isExpired) return;
-
-      const current = phrasePool[currentIndex % phrasePool.length];
-      setResults((prev) => [
-        ...prev,
-        {
-          phrase: current.phrase,
-          category: current.category,
-          difficulty: current.difficulty,
-          correct,
-        },
-      ]);
+      if (!canAnswer || !current || answeredRef.current) return;
+      answeredRef.current = true;
+      setResults((prev) => [...prev, { ...current, correct }]);
       setFeedback(correct ? 'correct' : 'wrong');
-
-      setTimeout(() => {
-        setFeedback(null);
-        setCurrentIndex((prev) => prev + 1);
-      }, 800);
     },
-    [isExpired, phrasePool, currentIndex],
+    [canAnswer, current],
   );
 
   const handleTilt = useCallback(
     (dir: 'up' | 'down') => {
-      if (feedback !== null) return;
       handleAnswer(dir === 'down');
     },
-    [handleAnswer, feedback],
+    [handleAnswer],
   );
 
   const { triggerManual } =
     useTilt({
-      enabled: !isExpired && feedback === null,
+      enabled: canAnswer,
       onTilt: handleTilt,
     });
 
-  // End game when timer expires
   useEffect(() => {
-    if (isExpired) {
-      const timeout = setTimeout(() => onFinish(results), 500);
+    if (isExpired || exhausted) {
+      const timeout = setTimeout(() => onFinish(results, exhausted), exhausted ? 800 : 500);
       return () => clearTimeout(timeout);
     }
-  }, [isExpired, onFinish, results]);
-
-  const currentPhrase = phrasePool[currentIndex % phrasePool.length].phrase;
+  }, [isExpired, exhausted, onFinish, results]);
 
   const formatTime = (s: number) => {
     const mins = Math.floor(s / 60);
@@ -138,9 +115,11 @@ export function GameplayScreen({
             ? '✅'
             : feedback === 'wrong'
               ? '❌'
-              : currentPhrase}
+              : isExpired
+                ? 'Time is up!'
+                : current?.phrase}
         </div>
-        {feedback === null && (
+        {canAnswer && (
           <p className="gameplay-hint">
             Tilt down = correct &nbsp;·&nbsp; Tilt up = pass
           </p>
@@ -161,14 +140,14 @@ export function GameplayScreen({
         <button
           className="btn btn-correct"
           onClick={() => triggerManual('down')}
-          disabled={feedback !== null}
+          disabled={!canAnswer}
         >
           ✓ Correct
         </button>
         <button
           className="btn btn-wrong"
           onClick={() => triggerManual('up')}
-          disabled={feedback !== null}
+          disabled={!canAnswer}
         >
           ✗ Pass
         </button>

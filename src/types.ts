@@ -21,14 +21,17 @@ export interface GameConfig {
 }
 
 export interface RoundConfig {
-  categories: Category[];
+  categoryIds: string[];
   difficulty: DifficultySelection;
 }
 
-export interface AnswerResult {
+export interface RoundPhrase {
   phrase: string;
   category: string;
   difficulty: Difficulty;
+}
+
+export interface AnswerResult extends RoundPhrase {
   correct: boolean;
 }
 
@@ -42,6 +45,7 @@ export interface RoundResult {
   teamName: string;
   answers: AnswerResult[];
   score: number;
+  exhausted?: boolean;
 }
 
 export interface MatchState {
@@ -49,6 +53,7 @@ export interface MatchState {
   activeTeamIndex: number;
   roundConfig: RoundConfig | null;
   rounds: RoundResult[];
+  seenPhraseKeys: string[];
 }
 
 export type Screen = 'home' | 'setup' | 'round-setup' | 'ready' | 'gameplay' | 'results';

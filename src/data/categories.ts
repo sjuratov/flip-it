@@ -5,112 +5,176 @@ import {
   musicPhrases,
   moviesTvPhrases,
   foodDrinkPhrases,
-} from './categories-batch1';
+} from './categories-batch1.ts';
 import {
   geographyPhrases,
   videoGamePhrases,
   booksStoriesPhrases,
   superheroesCartoonsPhrases,
   scienceNaturePhrases,
-} from './categories-batch2';
+} from './categories-batch2.ts';
 import {
   jobsPhrases,
   holidaysPhrases,
   everydayLifePhrases,
   travelAdventurePhrases,
   funnySillyPhrases,
-} from './categories-batch3';
-import { withBalancedDifficulties } from './difficulty';
+} from './categories-batch3.ts';
+import { famousPeoplePhrases, historyPhrases, mythsLegendsPhrases } from './categories-batch4.ts';
+import { inventionsTechnologyPhrases, artArtistsPhrases, fashionStylePhrases } from './categories-batch5.ts';
+import { brandsLogosPhrases, internetSocialMediaPhrases } from './categories-batch6.ts';
+import { vehiclesPhrases, sayingsIdiomsPhrases } from './categories-batch7.ts';
+import { withDifficulties } from './difficulty.ts';
 
 export const categories: Category[] = [
   {
     id: 'animals',
     name: 'Animals',
     icon: '🐾',
-    phrases: withBalancedDifficulties(animalPhrases),
+    phrases: withDifficulties(animalPhrases),
   },
   {
     id: 'sport',
     name: 'Sport',
     icon: '⚽',
-    phrases: withBalancedDifficulties(sportPhrases),
+    phrases: withDifficulties(sportPhrases),
   },
   {
     id: 'music',
     name: 'Music',
     icon: '🎵',
-    phrases: withBalancedDifficulties(musicPhrases),
+    phrases: withDifficulties(musicPhrases),
   },
   {
     id: 'movies-tv',
     name: 'Movies & TV',
     icon: '🎬',
-    phrases: withBalancedDifficulties(moviesTvPhrases),
+    phrases: withDifficulties(moviesTvPhrases),
   },
   {
     id: 'food',
     name: 'Food & Drink',
     icon: '🍕',
-    phrases: withBalancedDifficulties(foodDrinkPhrases),
+    phrases: withDifficulties(foodDrinkPhrases),
   },
   {
     id: 'geography',
     name: 'Geography',
     icon: '🌍',
-    phrases: withBalancedDifficulties(geographyPhrases),
+    phrases: withDifficulties(geographyPhrases),
   },
   {
     id: 'video-games',
     name: 'Video Games',
     icon: '🎮',
-    phrases: withBalancedDifficulties(videoGamePhrases),
+    phrases: withDifficulties(videoGamePhrases),
   },
   {
     id: 'books-stories',
     name: 'Books & Stories',
     icon: '📚',
-    phrases: withBalancedDifficulties(booksStoriesPhrases),
+    phrases: withDifficulties(booksStoriesPhrases),
   },
   {
     id: 'superheroes-cartoons',
     name: 'Superheroes & Cartoons',
     icon: '🦸',
-    phrases: withBalancedDifficulties(superheroesCartoonsPhrases),
+    phrases: withDifficulties(superheroesCartoonsPhrases),
   },
   {
     id: 'science-nature',
     name: 'Science & Nature',
     icon: '🔬',
-    phrases: withBalancedDifficulties(scienceNaturePhrases),
+    phrases: withDifficulties(scienceNaturePhrases),
   },
   {
     id: 'jobs',
     name: 'Jobs & Professions',
     icon: '💼',
-    phrases: withBalancedDifficulties(jobsPhrases),
+    phrases: withDifficulties(jobsPhrases),
   },
   {
     id: 'holidays',
     name: 'Holidays & Celebrations',
     icon: '🎉',
-    phrases: withBalancedDifficulties(holidaysPhrases),
+    phrases: withDifficulties(holidaysPhrases),
   },
   {
     id: 'everyday-life',
     name: 'Everyday Life',
     icon: '🏠',
-    phrases: withBalancedDifficulties(everydayLifePhrases),
+    phrases: withDifficulties(everydayLifePhrases),
   },
   {
     id: 'travel-adventure',
     name: 'Travel & Adventure',
     icon: '🌊',
-    phrases: withBalancedDifficulties(travelAdventurePhrases),
+    phrases: withDifficulties(travelAdventurePhrases),
   },
   {
     id: 'funny-silly',
     name: 'Funny & Silly',
     icon: '😂',
-    phrases: withBalancedDifficulties(funnySillyPhrases),
+    phrases: withDifficulties(funnySillyPhrases),
+  },
+  {
+    id: 'famous-people',
+    name: 'Famous People',
+    icon: '⭐',
+    phrases: withDifficulties(famousPeoplePhrases),
+  },
+  {
+    id: 'history',
+    name: 'History',
+    icon: '📜',
+    phrases: withDifficulties(historyPhrases),
+  },
+  {
+    id: 'myths-legends',
+    name: 'Myths & Legends',
+    icon: '🐉',
+    phrases: withDifficulties(mythsLegendsPhrases),
+  },
+  {
+    id: 'inventions-technology',
+    name: 'Inventions & Technology',
+    icon: '💡',
+    phrases: withDifficulties(inventionsTechnologyPhrases),
+  },
+  {
+    id: 'art-artists',
+    name: 'Art & Artists',
+    icon: '🎨',
+    phrases: withDifficulties(artArtistsPhrases),
+  },
+  {
+    id: 'fashion-style',
+    name: 'Fashion & Style',
+    icon: '👗',
+    phrases: withDifficulties(fashionStylePhrases),
+  },
+  {
+    id: 'brands-logos',
+    name: 'Brands & Logos',
+    icon: '🏷️',
+    phrases: withDifficulties(brandsLogosPhrases),
+  },
+  {
+    id: 'vehicles',
+    name: 'Vehicles',
+    icon: '🚗',
+    phrases: withDifficulties(vehiclesPhrases),
+  },
+  {
+    id: 'sayings-idioms',
+    name: 'Sayings & Idioms',
+    icon: '💬',
+    phrases: withDifficulties(sayingsIdiomsPhrases),
+  },
+  {
+    id: 'internet-social-media',
+    name: 'Internet & Social Media',
+    icon: '📱',
+    phrases: withDifficulties(internetSocialMediaPhrases),
   },
 ];
