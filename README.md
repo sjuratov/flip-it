@@ -82,7 +82,7 @@ Pull requests to `main` run **Build & test**, **Browser E2E**, and **Production 
 
 Play at [sjuratov.github.io/flip-it](https://sjuratov.github.io/flip-it/).
 
-For device testing, use [Flip It! Preview](https://sjuratov.github.io/flip-it-preview/). From the candidate branch, run `npm run build:preview` and publish `dist-preview/` to the root of `sjuratov/flip-it-preview`'s `main` branch, retaining `.nojekyll` there. The preview has its own save keys and service-worker scope. Do not publish the preview build to production.
+For temporary device testing, run `npm run build:preview` from the candidate branch and publish `dist-preview/` to the root of `sjuratov/flip-it-preview`'s `main` branch, retaining `.nojekyll` there. Enable Pages on that repository for testing, then disable it after verifying the production release. The preview has separate save keys and a separate service-worker scope. Do not publish the preview build to production.
 
 **Installing on mobile:**
 - **iOS**: Open in Safari → tap Share → **Add to Home Screen**
